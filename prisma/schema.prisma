@@ -1,0 +1,171 @@
+// Prisma 7: new "prisma-client" generator (Rust-free, driver-adapter based).
+// The client is generated to src/generated/prisma and imported from there.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("member") // member | editor | admin
+  plan         String   @default("free") // free | pro | lifetime
+  reputation   Int      @default(0)
+  banned       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  sessions       Session[]
+  guides         Guide[]
+  tips           Tip[]
+  tipVotes       TipVote[]
+  helpfulVotes   HelpfulVote[]
+  toolConfigs    ToolConfig[]
+
+  @@index([role])
+  @@index([createdAt])
+}
+
+model Session {
+  id        String   @id // random 64-hex-char token
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Category {
+  id          String @id @default(cuid())
+  slug        String @unique
+  name        String
+  description String
+  icon        String // key into frontend icon map: wrench, piggy-bank, cpu, heart-pulse, briefcase, chef-hat, plane, users
+  sort        Int    @default(0)
+  guides Guide[]
+  tips   Tip[]
+}
+
+model Guide {
+  id         String  @id @default(cuid())
+  slug       String  @unique
+  title      String
+  summary    String
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+  authorId   String?
+  author     User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorName String? // denormalized snapshot so content survives account deletion (GDPR erasure)
+  difficulty String // beginner | intermediate | advanced
+  minutes    Int
+  tags       String  @default("") // comma-separated
+  premium    Boolean @default(false)
+  featured   Boolean @default(false)
+  published  Boolean @default(true)
+  verified   Boolean @default(false)
+  sources    String  @default("[]") // JSON: [{ "title": string, "url": string }]
+  views      Int     @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  steps        GuideStep[]
+  helpfulVotes HelpfulVote[]
+
+  @@index([categoryId])
+  @@index([authorId])
+  @@index([published, featured])
+  @@index([createdAt])
+}
+
+model GuideStep {
+  id      String @id @default(cuid())
+  guideId String
+  guide   Guide  @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  order   Int
+  title   String
+  content String
+  tip     String?
+
+  @@index([guideId])
+}
+
+model HelpfulVote {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guideId   String
+  guide     Guide    @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, guideId])
+  @@index([guideId])
+}
+
+model Tip {
+  id         String   @id @default(cuid())
+  title      String
+  content    String
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+  authorId   String?
+  author     User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorName String // denormalized snapshot
+  status     String   @default("pending") // pending | approved | rejected
+  score      Int      @default(0) // stored counter, adjusted by vote deltas (seeded base preserved)
+  createdAt  DateTime @default(now())
+  votes      TipVote[]
+
+  @@index([categoryId])
+  @@index([authorId])
+  @@index([status, createdAt])
+}
+
+model TipVote {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tipId     String
+  tip       Tip      @relation(fields: [tipId], references: [id], onDelete: Cascade)
+  value     Int // 1 | -1
+  createdAt DateTime @default(now())
+
+  @@unique([userId, tipId])
+  @@index([tipId])
+}
+
+model ToolConfig {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  toolSlug  String
+  name      String
+  config    String // JSON string
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model ConsentLog {
+  id         String   @id @default(cuid())
+  sessionKey String
+  analytics  Boolean
+  functional Boolean
+  createdAt  DateTime @default(now())
+
+  @@index([sessionKey])
+  @@index([createdAt])
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
