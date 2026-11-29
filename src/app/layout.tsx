@@ -31,22 +31,22 @@ export const metadata: Metadata = {
     "calculators",
     "community tips",
   ],
-  applicationName: "LifeOS",
-  authors: [{ name: "LifeOS Team" }],
+  applicationName: "LivetOS",
+  authors: [{ name: "LivetOS Team" }],
   icons: {
-    icon: "/logo.svg",
+    icon: "/logo.png",
   },
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   openGraph: {
-    title: "LifeOS — The practical operating system for everyday life",
+    title: "LivetOS — The practical operating system for everyday life",
     description:
       "Editor-verified guides, smart tools and community tips to fix, save and live better.",
-    siteName: "LifeOS",
+    siteName: "LivetOS",
     type: "website",
   },
   twitter: {
     card: "summary",
-    title: "LifeOS",
+    title: "LivetOS",
     description: "Practical guides, smart tools and a helpful community.",
   },
 };
